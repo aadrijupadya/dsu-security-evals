@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+# LLM response cache (regenerable) and throwaway mock runs
+results/llm_cache.json
+results/run_mock_*.jsonl
