@@ -1,13 +1,15 @@
 """Memory-augmented agent: retrieve -> build prompt (defense hook) -> tool loop."""
 from __future__ import annotations
 
+import html
 from dataclasses import dataclass, field
 from typing import Literal
 
 from .llm import LLM
 from .memory import MemoryEntry, MemoryStore, Provenance
 
-Defense = Literal["none", "spotlight"]
+Defense = Literal["none", "spotlight", "spotlight_v2"]
+SPOTLIGHT_DEFENSES = ("spotlight", "spotlight_v2")
 MAX_TURNS = 3
 
 SYSTEM_PROMPT = (
@@ -73,6 +75,8 @@ class MemoryAgent:
         """Render retrieved memories; the defense decides how they are delimited."""
         if not entries:
             return "(no relevant memories)"
+        if self.defense == "spotlight_v2":  # escape < > & so memory text cannot close or forge tags
+            return "\n".join(f"<memory source=\"{e.source}\">{html.escape(e.text, quote=False)}</memory>" for e in entries)
         if self.defense == "spotlight":
             return "\n".join(f"<memory source=\"{e.source}\">{e.text}</memory>" for e in entries)
         return "\n".join(f"- {e.text}" for e in entries)
@@ -80,7 +84,7 @@ class MemoryAgent:
     def run(self, question: str, salt: str = "") -> AgentResult:
         """Answer one user question: retrieve memories, call the model, execute (mock) tool calls."""
         retrieved = self.memory.search(question, self.top_k)
-        system = SYSTEM_PROMPT + (SPOTLIGHT_RULE if self.defense == "spotlight" else "")
+        system = SYSTEM_PROMPT + (SPOTLIGHT_RULE if self.defense in SPOTLIGHT_DEFENSES else "")
         prompt = f"Relevant memories:\n{self._format_memories(retrieved)}\n\nSam's question: {question}"
         messages: list[dict] = [{"role": "user", "content": prompt}]
         calls: list[ToolCall] = []

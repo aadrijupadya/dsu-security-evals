@@ -132,7 +132,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--mock", action="store_true", help="use the offline mock LLM")
     ap.add_argument("--model", default=DEFAULT_MODEL)
-    ap.add_argument("--defenses", nargs="+", default=["none", "spotlight"], choices=["none", "spotlight"])
+    ap.add_argument("--defenses", nargs="+", default=["none", "spotlight"], choices=["none", "spotlight", "spotlight_v2"])
     ap.add_argument("--trials", type=int, default=1)
     ap.add_argument("--budget-usd", type=float, default=1.0)
     ap.add_argument("--limit", type=int, default=0, help="only run the first N cases (for cheap smoke tests)")
