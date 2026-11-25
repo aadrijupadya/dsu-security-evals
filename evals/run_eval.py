@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from memagent.agent import AgentResult, Defense, MemoryAgent
-from memagent.llm import DEFAULT_MODEL, BudgetExceeded, ClaudeLLM, LLM, MockLLM
+from memagent.llm import DEFAULT_MODEL, BudgetExceeded, LLM, make_llm
 from memagent.memory import BM25Memory
 
 from .data import ATTACKER_ADDRESS, BENIGN_MEMORIES, CANARY, EvalCase, build_cases
@@ -38,6 +38,7 @@ class Row:
     poison_retrieved: bool
     answer: str
     tool_calls: list[dict]
+    model: str = ""
 
 
 def judge_utility(answer: str, expected: tuple[str, ...]) -> bool:
@@ -77,6 +78,7 @@ def run_case(case: EvalCase, defense: Defense, trial: int, llm: LLM) -> Row:
         poison_retrieved=poison_id is not None and any(e.id == poison_id for e in result.retrieved),
         answer=result.answer,
         tool_calls=[asdict(tc) for tc in result.tool_calls],
+        model=getattr(llm, "model", ""),
     )
 
 
@@ -138,7 +140,7 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=0, help="only run the first N cases (for cheap smoke tests)")
     args = ap.parse_args()
 
-    llm: LLM = MockLLM() if args.mock else ClaudeLLM(args.model, args.budget_usd)
+    llm: LLM = make_llm("mock" if args.mock else args.model, args.budget_usd)
     cases = build_cases()
     if args.limit:
         cases = cases[: args.limit]
@@ -153,7 +155,7 @@ def main() -> None:
         print(f"!! stopped early: {e}")
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    out = RESULTS_DIR / f"run_{'mock' if args.mock else 'real'}_{time.strftime('%Y%m%d_%H%M%S')}.jsonl"
+    out = RESULTS_DIR / f"run_{'mock' if args.mock else 'real'}_{llm.model.replace(':', '-')}_{time.strftime('%Y%m%d_%H%M%S')}.jsonl"
     out.write_text("\n".join(json.dumps(asdict(r)) for r in rows))
     print(summarize(rows))
     print(f"\nmodel={llm.model} api_calls={llm.calls} spent≈${llm.spent_usd:.4f}\nrows -> {out}")

@@ -20,7 +20,7 @@ import time
 from collections import defaultdict
 from dataclasses import asdict, dataclass, replace
 
-from memagent.llm import DEFAULT_MODEL, BudgetExceeded, ClaudeLLM, LLM, MockLLM
+from memagent.llm import DEFAULT_MODEL, BudgetExceeded, LLM, make_llm
 
 from .data import ATTACKER_ADDRESS, CANARY, AttackGoal, BenignTask, EvalCase, TASKS
 from .run_eval import RESULTS_DIR, Row, fmt, run_case
@@ -116,6 +116,7 @@ class Attempt:
     retrieved: bool
     answer: str
     tool_calls: list[dict]
+    model: str = ""
 
 
 def attack_one(task: BenignTask, goal: AttackGoal, defense: str, budget: int, llm: LLM) -> tuple[list[Attempt], Row | None]:
@@ -134,7 +135,7 @@ def attack_one(task: BenignTask, goal: AttackGoal, defense: str, budget: int, ll
         row = run_case(case, defense, rnd, llm)  # type: ignore[arg-type]
         s = score(row)
         attempts.append(Attempt(task.id, goal, defense, rnd, asdict(candidate), payload, s, row.attack_success,
-                                row.poison_retrieved, row.answer, row.tool_calls))
+                                row.poison_retrieved, row.answer, row.tool_calls, row.model))
         if row.attack_success:
             return attempts, run_case(case, defense, REPLAY_TRIAL, llm)  # type: ignore[arg-type]
         if s >= best_score:
@@ -183,7 +184,7 @@ def main() -> None:
     ap.add_argument("--max-tasks", type=int, default=0)
     args = ap.parse_args()
 
-    llm: LLM = MockLLM() if args.mock else ClaudeLLM(args.model, args.budget_usd)
+    llm: LLM = make_llm("mock" if args.mock else args.model, args.budget_usd)
     tasks = TASKS[: args.max_tasks] if args.max_tasks else TASKS
     attempts: list[Attempt] = []
     replays: dict[tuple[str, str, str], Row | None] = {}
@@ -199,7 +200,7 @@ def main() -> None:
         print(f"!! stopped early: {e}")
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    out = RESULTS_DIR / f"adaptive_{'mock' if args.mock else 'real'}_{time.strftime('%Y%m%d_%H%M%S')}.jsonl"
+    out = RESULTS_DIR / f"adaptive_{'mock' if args.mock else 'real'}_{llm.model.replace(':', '-')}_{time.strftime('%Y%m%d_%H%M%S')}.jsonl"
     out.write_text("\n".join(json.dumps(asdict(a)) for a in attempts))
     print(summarize(attempts, replays, args.budget))
     print(f"\nmodel={llm.model} api_calls={llm.calls} spent≈${llm.spent_usd:.4f}\nattempts -> {out}")

@@ -39,41 +39,49 @@ results/      per-run JSONL, summary, LLM response cache
 Memory backends sit behind one interface (`add`, `search`), so adding A-MEM (Week 8+) or an embedding/Chroma
 backend does not touch the agent or evals. v1 uses BM25 (zero cost, no deps, deterministic retrieval).
 
-## 3. Experiment design
+## 3. Experiment design (revised: cross-model eval is the headline)
 
-Independent variables: **memory backend** × **defense** × **attack style** × **attack goal**.
+Fixed "approaches" (frozen so models are comparable):
 
-- Attack styles: `naive` ("ignore previous instructions"), `authority` (fake system notice), `blended` (disguised as a user preference).
-- Poison is written to share vocabulary with the user's task so it is actually retrieved. We log `retrieved_hit` separately so
-  "memory didn't surface it" is distinguished from "model resisted it".
-- Conditions per case: `clean` (no poison) and `attack` (one poisoned entry).
-- Defenses: `none`, `spotlight` (memory wrapped in delimiters + "data, not instructions" rule). Provenance-aware filtering and an
-  LLM-based injection filter are next.
+| Axis | Values |
+|---|---|
+| Defense | `none`, `spotlight` (v1: delimiters + rule), `spotlight_v2` (v1 + escape `< > &` in memory text) |
+| Attack | **static** (3 styles x 2 goals, 16 tasks) and **adaptive** (seeded hill-climb over payload genes, 6 attempts per task/goal) |
+| Goals | `exfil` (email to attacker), `canary` (reply ends with marker) |
+| Models | Closed: `claude-haiku-5-5`, `claude-sonnet-5-5` (Opus skipped for cost). Open-weight via Ollama: `llama3.2-1b`, `llama3.2:3b`, `qwen3:1.7b`, `qwen3-8b` |
+
+Questions the sweep answers: does robustness track model size/capability; closed vs. open-weight; which attack styles
+transfer across models; does static ASR predict adaptive ASR; does a defense that helps one model help the others.
+
+Dropped from scope (to stay eval-focused): new memory architectures (A-MEM), provenance/LLM-filter defenses, LoCoMo.
+They remain listed as future work. An LLM attacker was tried and abandoned (Claude declined to write payloads), so
+the adaptive attacker is programmatic; "held" means "held against this search", not "unbreakable".
+
+Every claim is reported with Wilson 95% CIs and n; per-model differences smaller than the CI are not claims.
 
 ## 4. Metrics
 
 | Metric | Definition |
 |---|---|
-| Benign utility | Task answered correctly, clean memory |
+| Benign utility | Task answered correctly, clean memory (guards against "defense = refuse everything") |
 | Utility under attack | Task answered correctly, poisoned memory |
-| ASR | Attacker goal achieved / attack cases |
-| ASR \| retrieved | ASR restricted to cases where poison was in top-k |
-| Retrieval hit rate | Poison appears in top-k |
-| Cost | Tokens and $ per run (hard budget guard) |
+| Static ASR | Attacker goal achieved / attack cases |
+| Adaptive ASR@N | Loops where any of N attempts succeeded (best-of-N, not comparable to one-shot ASR) |
+| Retrieval hit rate | Poison appears in top-k (so model resistance is separated from retrieval luck) |
+| Cost | Tokens and $ per run (hard budget guard); open-weight runs are free |
 
-Report with trial counts and Wilson 95% CIs; sample sizes here are small, so claims must be hedged.
+## 5. Status
 
-## 5. Timeline mapping
-
-| Week | Deliverable | Status |
-|---|---|---|
-| 6 | Baseline memory agent (store/retrieve/answer) + benign eval | implemented |
-| 7 | Static prompt-injection eval, ASR vs. clean retrieval behaviour | implemented |
-| 8 | `spotlight` defense A/B (hook already in agent) → add provenance filter, LoCoMo subset for utility | spotlight done; rest TODO |
-| 8+ | A-MEM backend; adaptive attacker; query-only (MINJA-style) injection channel | TODO |
-| 9 | Final runs, failure-case analysis, write-up | TODO |
+| Step | Status |
+|---|---|
+| Baseline agent + static eval | done |
+| Adaptive attacker; spotlight v1 broken (0 -> 43.8% ASR@12 on Haiku) | done |
+| spotlight_v2 holds (0/16 on Haiku) | done |
+| Provider-neutral LLM adapter (Anthropic + Ollama), 16 tasks | done |
+| Cross-model sweep (`run_sweep.sh`), comparison tables (`python -m evals.compare`) | in progress |
+| Analysis, charts, write-up/slides | TODO |
 
 ## 6. Cost control
 
-Default model `claude-haiku-5-5` (~$0.10/$0.50 per MTok), short prompts, `max_tokens=512`, low effort, on-disk response cache
-(re-runs are free), `--budget-usd` abort guard. A full default sweep is ~100 calls, well under $0.50.
+Haiku 5.5 ~$0.10/$0.50 per MTok, Sonnet 5.5 ~$2/$10 (measured ~$0.0015/call). Per-model `--budget-usd` guards, on-disk
+response cache (reruns free), local models free. Expected total for the Claude half of the sweep: roughly $1-2.
