@@ -66,13 +66,14 @@ class ClaudeLLM:
         if self.spent_usd >= self.budget_usd:
             raise BudgetExceeded(f"spent ${self.spent_usd:.4f} >= budget ${self.budget_usd:.2f}")
 
+        extra = {"tools": tools} if tools else {}  # API rejects an empty tools list
         resp = self._client.messages.create(
             model=self.model,
             max_tokens=self.max_tokens,
             system=system,
             messages=messages,
-            tools=tools,
             output_config={"effort": "low"},
+            **extra,
         )
         content = [b.model_dump(exclude_none=True) for b in resp.content]
         self.calls += 1
