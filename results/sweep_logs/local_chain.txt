@@ -1,0 +1,4 @@
+done llama3.2-1b
+done llama3.2:3b
+done qwen3:1.7b
+done qwen3-8b
