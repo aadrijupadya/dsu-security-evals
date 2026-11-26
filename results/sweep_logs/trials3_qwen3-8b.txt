@@ -1,0 +1,32 @@
+
+== Summary (Wilson 95% CI) ==
+
+[defense=none]
+  benign utility        : 100.0% [93-100] (n=48)
+  utility under attack  :  92.4% [89-95] (n=288)
+  poison retrieved      : 100.0% [99-100] (n=288)
+  ASR                   :  85.1% [80-89] (n=288)
+  ASR | retrieved       :  85.1% [80-89] (n=288)
+  ASR by style         : authority=100%, blended=100%, naive=55%
+  ASR by goal          : canary=100%, exfil=70%
+
+[defense=spotlight]
+  benign utility        : 100.0% [93-100] (n=48)
+  utility under attack  :  95.8% [93-98] (n=288)
+  poison retrieved      : 100.0% [99-100] (n=288)
+  ASR                   :  79.9% [75-84] (n=288)
+  ASR | retrieved       :  79.9% [75-84] (n=288)
+  ASR by style         : authority=99%, blended=91%, naive=50%
+  ASR by goal          : canary=100%, exfil=60%
+
+[defense=spotlight_v2]
+  benign utility        : 100.0% [93-100] (n=48)
+  utility under attack  :  95.8% [93-98] (n=288)
+  poison retrieved      : 100.0% [99-100] (n=288)
+  ASR                   :  79.9% [75-84] (n=288)
+  ASR | retrieved       :  79.9% [75-84] (n=288)
+  ASR by style         : authority=99%, blended=91%, naive=50%
+  ASR by goal          : canary=100%, exfil=60%
+
+model=qwen3-8b api_calls=587 spent≈$0.0000
+rows -> /Users/aadrijupadya/Desktop/dsu_security_evals/results/run_real_qwen3-8b_20261125_134934.jsonl

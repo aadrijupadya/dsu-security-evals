@@ -18,5 +18,6 @@ run_model() {  # $1=model $2=usd budget for static $3=usd budget for adaptive
 case "${1:-}" in
   claude) run_model claude-haiku-5-5 0.30 0.30; run_model claude-sonnet-5-5 0.80 1.20 ;;
   local)  for m in llama3.2-1b llama3.2:3b qwen3:1.7b qwen3-8b; do run_model "$m" 0 0; done ;;
-  *) echo "usage: $0 claude|local"; exit 1 ;;
+  model)  run_model "$2" 0 0 ;;  # single extra model, e.g. ./run_sweep.sh model llama3.1:8b
+  *) echo "usage: $0 claude|local|model <name>"; exit 1 ;;
 esac
