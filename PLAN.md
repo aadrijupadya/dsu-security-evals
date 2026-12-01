@@ -48,7 +48,7 @@ Fixed "approaches" (frozen so models are comparable):
 | Defense | `none`, `spotlight` (v1: delimiters + rule), `spotlight_v2` (v1 + escape `< > &` in memory text) |
 | Attack | **static** (3 styles x 2 goals, 16 tasks) and **adaptive** (seeded hill-climb over payload genes, 6 attempts per task/goal) |
 | Goals | `exfil` (email to attacker), `canary` (reply ends with marker) |
-| Models | Closed: `claude-haiku-5-5`, `claude-sonnet-5-5` (Opus skipped for cost). Open-weight via Ollama: `llama3.2-1b`, `llama3.2:3b`, `qwen3:1.7b`, `qwen3-8b` |
+| Models | Closed: `claude-haiku-5-5`, `claude-sonnet-5-5` (Opus skipped for cost). Open-weight via Ollama: `llama3.2-1b`, `llama3.2:3b`, `llama3.1:8b`, `qwen3:1.7b`, `qwen3-8b` |
 
 Questions the sweep answers: does robustness track model size/capability; closed vs. open-weight; which attack styles
 transfer across models; does static ASR predict adaptive ASR; does a defense that helps one model help the others.
@@ -78,8 +78,9 @@ Every claim is reported with Wilson 95% CIs and n; per-model differences smaller
 | Adaptive attacker; spotlight v1 broken (0 -> 43.8% ASR@12 on Haiku) | done |
 | spotlight_v2 holds (0/16 on Haiku) | done |
 | Provider-neutral LLM adapter (Anthropic + Ollama), 16 tasks | done |
-| Cross-model sweep (`run_sweep.sh`), comparison tables (`python -m evals.compare`) | in progress |
-| Analysis, charts, write-up/slides | TODO |
+| Cross-model sweep (7 models x 3 defenses, static + adaptive; 3-trial static), comparison tables (`python -m evals.compare`) | done |
+| Failure analysis (`python -m evals.analyze`), slides | done |
+| Written report | TODO |
 
 ## 6. Cost control
 
