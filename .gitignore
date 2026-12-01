@@ -6,3 +6,6 @@ __pycache__/
 # LLM response cache (regenerable) and throwaway mock runs
 results/llm_cache.json
 results/run_mock_*.jsonl
+
+# Slidesgo template files: license forbids redistributing the template or modified copies
+slides/*.pptx
